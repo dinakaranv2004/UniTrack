@@ -2,13 +2,15 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 from .config import settings
 
-db_url = settings.database_url
-if db_url.startswith("postgres://"):
-    db_url = db_url.replace("postgres://", "postgresql+psycopg2://", 1)
-elif db_url.startswith("postgresql://"):
-    db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
-elif db_url.startswith("postgresql+psycopg://"):
-    db_url = db_url.replace("postgresql+psycopg://", "postgresql+psycopg2://", 1)
+raw_url = (settings.database_url or "").strip()
+if "://" in raw_url:
+    scheme, rest = raw_url.split("://", 1)
+    if scheme in {"postgres", "postgresql", "postgresql+psycopg", "postgresql+psycopg3"}:
+        db_url = f"postgresql+psycopg2://{rest}"
+    else:
+        db_url = raw_url
+else:
+    db_url = raw_url
 
 connect_args = {"check_same_thread": False} if db_url.startswith("sqlite") else {}
 engine_options = {"pool_pre_ping": True, "pool_recycle": 3600}
