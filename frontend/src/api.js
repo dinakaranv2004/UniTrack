@@ -1,3 +1,4 @@
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 const TOKEN_KEY = "unitrack_jwt";
 
 export const FEED_PATHS = {
@@ -27,10 +28,12 @@ export async function apiFetch(path, options = {}) {
     headers["Content-Type"] = "application/json";
   }
 
-  const res = await fetch(path, { ...options, headers });
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const url = `${API_BASE}${normalizedPath}`;
+  const res = await fetch(url, { ...options, headers });
   const data = await res.json().catch(() => ({}));
 
-  if (res.status === 401 && token && !path.startsWith("/api/auth/login")) {
+  if (res.status === 401 && token && !normalizedPath.startsWith("/api/auth/login")) {
     setToken(null);
     window.dispatchEvent(new Event("unitrack:logout"));
     throw new Error("Session expired. Please sign in again.");
@@ -58,7 +61,6 @@ export function fetchUpcoming({ limit = 15, signal } = {}) {
   return apiFetch(`/api/external/upcoming?limit=${encodeURIComponent(limit)}`, { signal });
 }
 
-// Helper to normalize thumbnail URLs across TMDB, AniList, iTunes, and DB items
 export function getPosterUrl(item) {
   return (
     item?.cover_url ||

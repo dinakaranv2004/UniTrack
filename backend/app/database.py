@@ -1,20 +1,23 @@
+import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
+from sqlalchemy.pool import NullPool
 from .config import settings
 
-raw_url = (settings.database_url or "").strip()
-if "://" in raw_url:
-    scheme, rest = raw_url.split("://", 1)
-    if scheme in {"postgres", "postgresql", "postgresql+psycopg", "postgresql+psycopg3"}:
-        db_url = f"postgresql+psycopg2://{rest}"
-    else:
-        db_url = raw_url
-else:
-    db_url = raw_url
+db_url = settings.database_url
+if db_url.startswith("postgres://"):
+    db_url = db_url.replace("postgres://", "postgresql+psycopg2://", 1)
+elif db_url.startswith("postgresql://"):
+    db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+elif db_url.startswith("postgresql+psycopg://"):
+    db_url = db_url.replace("postgresql+psycopg://", "postgresql+psycopg2://", 1)
 
 connect_args = {"check_same_thread": False} if db_url.startswith("sqlite") else {}
 engine_options = {"pool_pre_ping": True, "pool_recycle": 3600}
-if not db_url.startswith("sqlite"):
+
+if os.getenv("VERCEL"):
+    engine_options = {"poolclass": NullPool}
+elif not db_url.startswith("sqlite"):
     engine_options.update(pool_size=5, max_overflow=5)
 
 engine = create_engine(

@@ -27,6 +27,10 @@ app.include_router(media.router)
 app.include_router(external.router)
 
 
+@app.get("/api/health")
+def api_health():
+    return {"status": "ok", "env": settings.app_env}
+
 @app.get("/health")
 def health():
     return {"status": "ok", "env": settings.app_env}
